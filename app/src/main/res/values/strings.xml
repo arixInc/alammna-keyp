@@ -1,0 +1,107 @@
+<resources>
+    <string name="app_name">alammna keyp</string>
+    <string name="app_subtitle">عالمنا كيب • التشكيل الفوري</string>
+    <string name="ime_service_label">alammna keyp</string>
+    <string name="settings_title">إعدادات alammna keyp</string>
+
+    <string name="hero_badge">تشكيل فوري أوفلاين • 100% محلي</string>
+    <string name="hero_title">alammna keyp</string>
+    <string name="hero_description">لوحة مفاتيح عربية وإنجليزية ذكية تُشكّل كلماتك لحظياً بحركات Unicode حقيقية وفق السياق اللغوي، بسرعة فائقة وبدون اتصال بالإنترنت.</string>
+
+    <string name="status_enabled">مفعّل</string>
+    <string name="status_disabled">غير مفعّل</string>
+    <string name="status_default_selected">افتراضي</string>
+    <string name="status_not_selected">غير معيّن</string>
+
+    <string name="step_one_title">1. تفعيل كيبورد عالمنا كيب (alammna keyp)</string>
+    <string name="step_one_desc">فعّل لوحة المفاتيح من إعدادات النظام لتعمل في جميع التطبيقات.</string>
+    <string name="step_one_button">فتح إعدادات لوحات المفاتيح</string>
+
+    <string name="step_two_title">2. تعيين ككيبورد افتراضي</string>
+    <string name="step_two_desc">اختر "عالمنا كيب" كلوحة المفاتيح الافتراضية للبدء بالكتابة.</string>
+    <string name="step_two_button">اختيار لوحة المفاتيح</string>
+
+    <string name="sandbox_title">جرّب التشكيل الفوري الآن</string>
+    <string name="sandbox_hint">اكتب جملة عربية هنا (مثال: ذهب الطالب الى المدرسة)...</string>
+    <string name="sandbox_clear">مسح النص</string>
+    <string name="sandbox_preview_engine">معاينة المحرك المباشرة</string>
+    <string name="sandbox_apply_tashkeel">تطبيق التشكيل داخل الحقل</string>
+    <string name="cd_back">رجوع</string>
+    <string name="status_activation_prefix">التفعيل: %1$s</string>
+    <string name="status_selection_prefix">الاختيار: %1$s</string>
+
+    <string name="tab_setup">الإعداد والتجربة</string>
+    <string name="tab_settings">الإعدادات</string>
+
+    <string name="setting_auto_tashkeel_title">التشكيل التلقائي</string>
+    <string name="setting_auto_tashkeel_desc">تفعيل إضافة الحركات التلقائية أثناء الكتابة.</string>
+
+    <string name="setting_mode_title">توقيت التشكيل التلقائي</string>
+    <string name="setting_mode_instant">التشكيل الفوري أثناء كل حرف</string>
+    <string name="setting_mode_instant_desc">تشكيل الكلمة لحظياً مع كل حرف بناءً على السياق السابق.</string>
+    <string name="setting_mode_space">التشكيل عند إتمام الكلمة بالمسافة</string>
+    <string name="setting_mode_space_desc">تُكتب الحروف بسلاسة ثم تُشكّل الكلمة عند الضغط على المسافة أو الترقيم.</string>
+
+    <string name="setting_harakat_bar_title">شريط الحركات اليدوية</string>
+    <string name="setting_harakat_bar_desc">إظهار صف الحركات ( َ ُ ِ ْ ّ ً ٌ ٍ ) في أعلى الكيبورد.</string>
+
+    <string name="setting_haptics_title">الاهتزاز عند الضغط</string>
+    <string name="setting_haptics_desc">استجابة لمسية فورية عند لمس المفاتيح.</string>
+
+    <string name="setting_sound_title">صوت النقر</string>
+    <string name="setting_sound_desc">تشغيل نغمة نظام خفيفة عند الضغط على المفاتيح.</string>
+
+    <string name="setting_preview_popup_title">نافذة معاينة الحرف</string>
+    <string name="setting_preview_popup_desc">إظهار الحرف المكبّر فوق المفتاح أثناء الضغط.</string>
+
+    <string name="setting_customization_section">تخصيص مظهر الكيبورد</string>
+    <string name="setting_live_preview_title">معاينة مباشرة للتصميم</string>
+    <string name="setting_theme_style_title">نمط الألوان</string>
+    <string name="setting_key_height_title">ارتفاع المفاتيح</string>
+    <string name="setting_key_radius_title">استدارة حواف المفاتيح</string>
+    <string name="setting_key_font_size_title">حجم خط المفاتيح</string>
+    <string name="setting_number_row_title">صف الأرقام العلوي</string>
+    <string name="setting_number_row_desc">إظهار صف الأرقام دائماً أعلى لوحة الحروف.</string>
+    <string name="setting_key_borders_title">إطار المفاتيح</string>
+    <string name="setting_key_borders_desc">إظهار حدود واضحة حول كل مفتاح.</string>
+
+    <string name="setting_smart_section">ميزات الكتابة الذكية</string>
+    <string name="setting_suggestions_title">اقتراحات الكلمات</string>
+    <string name="setting_suggestions_desc">شريط اقتراحات وتوقع الكلمة التالية ويتعلم كلماتك تلقائياً.</string>
+    <string name="setting_cursor_swipe_title">تحريك المؤشر بزر المسافة</string>
+    <string name="setting_cursor_swipe_desc">اسحب يميناً أو يساراً على زر المسافة لتحريك المؤشر بدقة.</string>
+    <string name="setting_auto_cap_title">تكبير الحرف الأول بالإنجليزي</string>
+    <string name="setting_auto_cap_desc">تحويل الحرف الأول تلقائياً لكبير بعد النقطة أو بداية السطر.</string>
+    <string name="setting_double_space_title">نقطة عند الضغط مرتين على المسافة</string>
+    <string name="setting_double_space_desc">إدراج نقطة ومسافة تلقائياً عند النقر المزدوج السريع على المسافة.</string>
+    <string name="setting_haptic_strength_title">قوة الاهتزاز</string>
+    <string name="setting_tashkeel_section">التشكيل التلقائي واللغة</string>
+    <string name="setting_feedback_section">التفاعل والصوت والملمس</string>
+
+    <string name="setting_data_section">إدارة البيانات والقاموس</string>
+    <string name="setting_data_desc">تحكّم في الكلمات المتعلّمة محلياً أو أعد جميع إعدادات لوحة المفاتيح إلى حالتها الافتراضية.</string>
+    <string name="setting_clear_dict_title">مسح كلمات القاموس الشخصي</string>
+    <string name="setting_clear_dict_desc">حذف جميع الكلمات والعبارات التي تعلّمها الكيبورد تلقائياً.</string>
+    <string name="setting_clear_dict_button">مسح القاموس الشخصي</string>
+    <string name="setting_clear_dict_confirm_msg">هل أنت متأكد من مسح جميع الكلمات المتعلّمة؟ لا يمكن التراجع عن هذا الإجراء.</string>
+    <string name="setting_clear_dict_confirm_btn">تأكيد المسح</string>
+    <string name="setting_clear_dict_done">تم مسح القاموس الشخصي بنجاح</string>
+    <string name="setting_reset_title">إعادة ضبط الإعدادات</string>
+    <string name="setting_reset_desc">إرجاع المظهر والاهتزاز والتشكيل التلقائي إلى الإعدادات الافتراضية.</string>
+    <string name="setting_reset_button">إعادة ضبط الإعدادات</string>
+    <string name="setting_reset_confirm_msg">هل أنت متأكد من إعادة جميع إعدادات لوحة المفاتيح إلى الوضع الافتراضي؟</string>
+    <string name="setting_reset_confirm_btn">تأكيد الإعادة</string>
+    <string name="setting_reset_done">تمت إعادة ضبط الإعدادات بنجاح</string>
+    <string name="action_cancel">إلغاء</string>
+
+    <string name="keyboard_tashkeel_on">تشكيل: مفعّل</string>
+    <string name="keyboard_tashkeel_off">تشكيل: متوقف</string>
+    <string name="keyboard_space_label">مسافة</string>
+    <string name="keyboard_space_en_label">space</string>
+    <string name="keyboard_enter_cd">إدخال</string>
+    <string name="keyboard_backspace_cd">حذف</string>
+    <string name="keyboard_shift_cd">تبديل حالة الأحرف</string>
+    <string name="keyboard_lang_cd">تبديل اللغة</string>
+    <string name="keyboard_symbols_cd">الرموز والأرقام</string>
+    <string name="keyboard_tashkeel_toggle_cd">تشغيل أو إيقاف التشكيل التلقائي</string>
+</resources>

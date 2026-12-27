@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_main">#010101</color>
+    <color name="bg_black">#000000</color>
+    <color name="surface_card">#1B1B1B</color>
+    <color name="champagne_gold">#D6A85F</color>
+    <color name="text_primary">#F5F5F5</color>
+    <color name="text_secondary">#A0A0A0</color>
+    <color name="border_divider">#303030</color>
+</resources>
