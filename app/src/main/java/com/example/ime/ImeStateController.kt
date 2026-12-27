@@ -25,6 +25,7 @@ data class ImeUiState(
   val suggestions: List<String> = emptyList(),
   val clipboardPreview: String? = null,
   val clipboardHistory: List<ClipboardItem> = emptyList(),
+  val isTtsSpeaking: Boolean = false,
 )
 
 class ImeStateController {
@@ -60,6 +61,10 @@ class ImeStateController {
 
   fun setClipboardHistory(items: List<ClipboardItem>) {
     _uiState.update { it.copy(clipboardHistory = items) }
+  }
+
+  fun setTtsSpeaking(speaking: Boolean) {
+    _uiState.update { it.copy(isTtsSpeaking = speaking) }
   }
 
   fun updateSettings(settings: KeyboardSettings) {

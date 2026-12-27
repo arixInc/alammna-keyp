@@ -30,12 +30,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.automirrored.filled.KeyboardReturn
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.KeyboardCapslock
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -185,6 +187,7 @@ fun KeyboardPreviewCard(settings: KeyboardSettings) {
       onPasteClipboard = {},
       onMoveCursor = {},
       onToggleAutoTashkeel = {},
+      onToggleSpeak = {},
       onOpenSettings = {},
       onKeyFeedback = {},
       applyNavigationBarPadding = false,
@@ -214,6 +217,7 @@ fun KeyboardView(
   onPasteClipboard: (String) -> Unit,
   onMoveCursor: (Int) -> Unit,
   onToggleAutoTashkeel: () -> Unit,
+  onToggleSpeak: () -> Unit = {},
   onOpenSettings: () -> Unit,
   onKeyFeedback: (KeySoundType) -> Unit,
   applyNavigationBarPadding: Boolean = true,
@@ -264,6 +268,10 @@ fun KeyboardView(
               onKeyFeedback(KeySoundType.DEFAULT)
               popupState = null
               onToggleQuickToolsPanel()
+            },
+            onToggleSpeak = {
+              onKeyFeedback(KeySoundType.DEFAULT)
+              onToggleSpeak()
             },
             onPasteClipboard = { clip ->
               onKeyFeedback(KeySoundType.DEFAULT)
@@ -599,6 +607,7 @@ private fun KeyboardTopToolbar(
   onToggleEmoji: () -> Unit,
   onToggleClipboard: () -> Unit,
   onToggleQuickTools: () -> Unit,
+  onToggleSpeak: () -> Unit,
   onPasteClipboard: (String) -> Unit,
   onSwitchLanguage: () -> Unit,
   onOpenSettings: () -> Unit,
@@ -608,6 +617,7 @@ private fun KeyboardTopToolbar(
   val isEmojiOpen = uiState.layoutMode == KeyboardLayoutMode.EMOJI
   val isClipboardOpen = uiState.layoutMode == KeyboardLayoutMode.CLIPBOARD
   val isToolsOpen = uiState.layoutMode == KeyboardLayoutMode.QUICK_TOOLS
+  val isSpeaking = uiState.isTtsSpeaking
   val toggleCd = stringResource(R.string.keyboard_tashkeel_toggle_cd)
   val langCd = stringResource(R.string.keyboard_lang_cd)
   val settingsCd = stringResource(R.string.settings_title)
@@ -618,96 +628,52 @@ private fun KeyboardTopToolbar(
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(horizontal = 6.dp)
-          .heightIn(min = 40.dp),
+          .padding(horizontal = 8.dp, vertical = 2.dp)
+          .height(38.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+      // Clean Auto-Tashkeel Toggle Pill
+      Surface(
+        onClick = onToggleAutoTashkeel,
+        shape = RoundedCornerShape(19.dp),
+        color = if (isEnabled) colorScheme.primaryContainer else Color.Transparent,
+        border =
+          BorderStroke(
+            width = 1.dp,
+            color = if (isEnabled) colorScheme.primary.copy(alpha = 0.75f) else colorScheme.outline.copy(alpha = 0.7f),
+          ),
+        modifier =
+          Modifier
+            .height(32.dp)
+            .testTag("ime_auto_tashkeel_toggle")
+            .semantics { contentDescription = toggleCd },
       ) {
-        // Quick 1-tap Auto-Tashkeel Pill
-        Surface(
-          onClick = onToggleAutoTashkeel,
-          shape = RoundedCornerShape(18.dp),
-          color = if (isEnabled) colorScheme.primaryContainer else colorScheme.surface,
-          border =
-            BorderStroke(
-              width = 1.dp,
-              color = if (isEnabled) colorScheme.primary else colorScheme.outline,
-            ),
-          modifier =
-            Modifier
-              .height(34.dp)
-              .testTag("ime_auto_tashkeel_toggle")
-              .semantics { contentDescription = toggleCd },
+        Row(
+          modifier = Modifier.padding(horizontal = 11.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-          Row(
-            modifier = Modifier.padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-          ) {
-            Box(
-              modifier =
-                Modifier
-                  .size(6.dp)
-                  .clip(CircleShape)
-                  .background(if (isEnabled) colorScheme.primary else colorScheme.onSurfaceVariant),
-            )
-            Icon(
-              imageVector = Icons.Filled.AutoAwesome,
-              contentDescription = null,
-              tint = if (isEnabled) colorScheme.primary else colorScheme.onSurfaceVariant,
-              modifier = Modifier.size(14.dp),
-            )
-            Text(
-              text = if (isEnabled) "تشكيل" else "بدون",
-              style = MaterialTheme.typography.labelLarge,
-              fontSize = 12.sp,
-              color = if (isEnabled) colorScheme.primary else colorScheme.onSurfaceVariant,
-              maxLines = 1,
-            )
-          }
-        }
-
-        // Clipboard quick-paste chip (when text is copied)
-        val clip = uiState.clipboardPreview
-        if (!clip.isNullOrEmpty() && !isEmojiOpen) {
-          Surface(
-            onClick = { onPasteClipboard(clip) },
-            shape = RoundedCornerShape(14.dp),
-            color = colorScheme.surface,
-            border = BorderStroke(1.dp, colorScheme.outline),
-            modifier = Modifier.height(32.dp).widthIn(max = 115.dp),
-          ) {
-            Row(
-              modifier = Modifier.padding(horizontal = 8.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-              Icon(
-                imageVector = Icons.Filled.ContentPaste,
-                contentDescription = "لصق",
-                tint = colorScheme.primary,
-                modifier = Modifier.size(13.dp),
-              )
-              Text(
-                text = clip,
-                style = MaterialTheme.typography.labelSmall,
-                color = colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-              )
-            }
-          }
+          Icon(
+            imageVector = Icons.Filled.AutoAwesome,
+            contentDescription = null,
+            tint = if (isEnabled) colorScheme.primary else colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(14.dp),
+          )
+          Text(
+            text = if (isEnabled) "تشكيل" else "بدون",
+            style = MaterialTheme.typography.labelLarge,
+            fontSize = 12.sp,
+            color = if (isEnabled) colorScheme.primary else colorScheme.onSurfaceVariant,
+            maxLines = 1,
+          )
         }
       }
 
-      // Emoji + Clipboard + Tools + Language + Settings
+      // Clean Balanced Action Strip: Emoji · Clipboard · Tools · TTS · Language · Settings
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
       ) {
         IconButton(
           onClick = onToggleEmoji,
@@ -721,7 +687,7 @@ private fun KeyboardTopToolbar(
             imageVector = Icons.Filled.EmojiEmotions,
             contentDescription = "إيموجي",
             tint = if (isEmojiOpen) colorScheme.primary else colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(19.dp),
+            modifier = Modifier.size(18.dp),
           )
         }
 
@@ -737,7 +703,7 @@ private fun KeyboardTopToolbar(
             imageVector = Icons.Filled.ContentPaste,
             contentDescription = "الحافظة",
             tint = if (isClipboardOpen) colorScheme.primary else colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(17.dp),
           )
         }
 
@@ -753,6 +719,23 @@ private fun KeyboardTopToolbar(
             imageVector = Icons.Filled.Tune,
             contentDescription = "أدوات التحرير",
             tint = if (isToolsOpen) colorScheme.primary else colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(17.dp),
+          )
+        }
+
+        IconButton(
+          onClick = onToggleSpeak,
+          modifier =
+            Modifier
+              .size(32.dp)
+              .clip(CircleShape)
+              .background(if (isSpeaking) colorScheme.primaryContainer else Color.Transparent),
+        ) {
+          Icon(
+            imageVector =
+              if (isSpeaking) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+            contentDescription = if (isSpeaking) "إيقاف القراءة" else "نطق النص",
+            tint = if (isSpeaking) colorScheme.primary else colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),
           )
         }
@@ -760,33 +743,35 @@ private fun KeyboardTopToolbar(
         Surface(
           onClick = onSwitchLanguage,
           shape = RoundedCornerShape(14.dp),
-          color = colorScheme.surface,
-          border = BorderStroke(1.dp, colorScheme.outline),
+          color = Color.Transparent,
+          border = BorderStroke(1.dp, colorScheme.outline.copy(alpha = 0.7f)),
           modifier =
             Modifier
-              .height(32.dp)
+              .height(28.dp)
               .semantics { contentDescription = langCd },
         ) {
           Row(
-            modifier = Modifier.padding(horizontal = 8.dp),
+            modifier = Modifier.padding(horizontal = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
           ) {
             Text(
               text = "ع",
               style = MaterialTheme.typography.labelMedium,
+              fontSize = 11.sp,
               color = if (isArabic) colorScheme.primary else colorScheme.onSurfaceVariant,
               fontWeight = if (isArabic) FontWeight.Bold else FontWeight.Normal,
             )
             Icon(
               imageVector = Icons.Filled.Language,
               contentDescription = null,
-              tint = colorScheme.onSurfaceVariant,
-              modifier = Modifier.size(13.dp),
+              tint = colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+              modifier = Modifier.size(12.dp),
             )
             Text(
               text = "En",
               style = MaterialTheme.typography.labelMedium,
+              fontSize = 11.sp,
               color = if (!isArabic) colorScheme.primary else colorScheme.onSurfaceVariant,
               fontWeight = if (!isArabic) FontWeight.Bold else FontWeight.Normal,
             )
@@ -795,13 +780,13 @@ private fun KeyboardTopToolbar(
 
         IconButton(
           onClick = onOpenSettings,
-          modifier = Modifier.size(34.dp).testTag("ime_settings_button"),
+          modifier = Modifier.size(32.dp).testTag("ime_settings_button"),
         ) {
           Icon(
             imageVector = Icons.Filled.Settings,
             contentDescription = settingsCd,
             tint = colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(19.dp),
+            modifier = Modifier.size(18.dp),
           )
         }
       }

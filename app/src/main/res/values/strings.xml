@@ -1,24 +1,24 @@
 <resources>
-    <string name="app_name">alammna keyp</string>
-    <string name="app_subtitle">عالمنا كيب • التشكيل الفوري</string>
-    <string name="ime_service_label">alammna keyp</string>
-    <string name="settings_title">إعدادات alammna keyp</string>
+    <string name="app_name">Tashkeel Key</string>
+    <string name="app_subtitle">تشكيل كيب • تشكيل عربي فوري</string>
+    <string name="ime_service_label">Tashkeel Key — تشكيل كيب</string>
+    <string name="settings_title">إعدادات Tashkeel Key</string>
 
     <string name="hero_badge">تشكيل فوري أوفلاين • 100% محلي</string>
-    <string name="hero_title">alammna keyp</string>
-    <string name="hero_description">لوحة مفاتيح عربية وإنجليزية ذكية تُشكّل كلماتك لحظياً بحركات Unicode حقيقية وفق السياق اللغوي، بسرعة فائقة وبدون اتصال بالإنترنت.</string>
+    <string name="hero_title">Tashkeel Key</string>
+    <string name="hero_description">لوحة مفاتيح عربية وإنجليزية أنيقة تُشكّل كلماتك لحظياً بحركات Unicode حقيقية وفق السياق اللغوي، مع نطق النص واقتراحات ذكية، بالكامل بدون إنترنت.</string>
 
     <string name="status_enabled">مفعّل</string>
     <string name="status_disabled">غير مفعّل</string>
     <string name="status_default_selected">افتراضي</string>
     <string name="status_not_selected">غير معيّن</string>
 
-    <string name="step_one_title">1. تفعيل كيبورد عالمنا كيب (alammna keyp)</string>
+    <string name="step_one_title">1. تفعيل كيبورد تشكيل كيب (Tashkeel Key)</string>
     <string name="step_one_desc">فعّل لوحة المفاتيح من إعدادات النظام لتعمل في جميع التطبيقات.</string>
     <string name="step_one_button">فتح إعدادات لوحات المفاتيح</string>
 
     <string name="step_two_title">2. تعيين ككيبورد افتراضي</string>
-    <string name="step_two_desc">اختر "عالمنا كيب" كلوحة المفاتيح الافتراضية للبدء بالكتابة.</string>
+    <string name="step_two_desc">اختر "Tashkeel Key" كلوحة المفاتيح الافتراضية للبدء بالكتابة.</string>
     <string name="step_two_button">اختيار لوحة المفاتيح</string>
 
     <string name="sandbox_title">جرّب التشكيل الفوري الآن</string>

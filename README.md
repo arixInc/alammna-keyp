@@ -1,19 +1,21 @@
 <div dir="rtl" align="center">
 
-# ⌨️ alammna keyp — عالمنا كيب
+<img src="docs/screenshots/app_icon.png" alt="Tashkeel Key Icon" width="112" />
 
-**لوحة مفاتيح أندرويد عربية وإنجليزية احترافية مع تشكيل عربي تلقائي فوري 100% أوفلاين (حركات Unicode حقيقية).**
+# Tashkeel Key — تَشكيل كيب
 
-[![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-D6A85F?style=for-the-badge&logo=android&logoColor=010101)](https://github.com/hamaddel/alammna-keyp)
+**لوحة مفاتيح أندرويد عربية وإنجليزية أنيقة مع تشكيل عربي تلقائي فوري 100% أوفلاين (حركات Unicode حقيقية) + نطق النص (TTS).**
+
+[![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B-D6A85F?style=for-the-badge&logo=android&logoColor=010101)](https://github.com/arixInc/alammna-keyp)
 [![Language](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-1B1B1B?style=for-the-badge&logo=kotlin&logoColor=D6A85F)](https://kotlinlang.org)
-[![Offline](https://img.shields.io/badge/Offline-100%25%20No%20Network-000000?style=for-the-badge&logoColor=D6A85F)](https://github.com/hamaddel/alammna-keyp)
+[![Offline](https://img.shields.io/badge/Offline-100%25%20No%20Network-000000?style=for-the-badge&logoColor=D6A85F)](https://github.com/arixInc/alammna-keyp)
 [![License](https://img.shields.io/badge/License-MIT-D6A85F?style=for-the-badge)](LICENSE)
 
 <br>
 
-### ⬇️ [تحميل التطبيق مباشرة (أحدث إصدار APK)](https://github.com/hamaddel/alammna-keyp/releases/latest)
+### ⬇️ [تحميل التطبيق مباشرة (أحدث إصدار APK)](https://github.com/arixInc/alammna-keyp/releases/latest)
 
-**الإصدار:** `v1.0.0` · **الحجم:** ~15 MB · **المتطلبات:** Android 7.0 (API 24) أو أحدث
+**الإصدار:** `v1.1.0` · **الحجم:** ~15 MB · **المتطلبات:** Android 7.0 (API 24) أو أحدث
 
 <br>
 
@@ -56,6 +58,7 @@
 - زر تشغيل/إيقاف سريع بلمسة واحدة من الشريط العلوي للكيبورد.
 - **تحرير وتعديل ذكي للحركات:** زر الحذف `⌫` يحذف **الحركة فقط** إذا كانت آخر عنصر في الكلمة دون مسح الكلمة، واختيار حركة جديدة يستبدل الحركة السابقة فقط في مكانها (مع الحفاظ على الشدة).
 - شريط حركات يدوية اختياري (`َ  ُ  ِ  ْ  ّ  ً  ٌ  ٍ  ٰ`).
+- **تصحيح تشكيل العبارات الشائعة (`TashkeelPhraseCorrector`):** طبقة تصحيح ذكية لضبط تشكيل العبارات والتراكيب العربية المتكررة بدقة أعلى.
 
 ### 2. 💡 اقتراحات كلمات وتوقع ذكي
 - قاموس محلي مدمج يضم **741 كلمة عربية** (فصحى + لهجات يومية) و**506 كلمة إنجليزية**.
@@ -94,11 +97,14 @@
   - إظهار/إخفاء **صف الأرقام العلوي** و**إطار المفاتيح** و**شريط الحركات اليدوية**.
 - بطاقة **إدارة البيانات والقاموس** لمسح الكلمات المتعلّمة أو إعادة ضبط الإعدادات الافتراضية.
 
+### 8. 🗣️ تحويل النص إلى كلام (Text-to-Speech)
+- قراءة النصوص العربية والإنجليزية صوتياً مباشرة من داخل لوحة المفاتيح لدعم الاستماع والمراجعة السريعة أثناء الكتابة.
+
 ---
 
 ## 📲 طريقة التحميل والتثبيت والتفعيل
 
-1. حمّل ملف APK من صفحة [الإصدارات (Releases)](https://github.com/hamaddel/alammna-keyp/releases/latest).
+1. حمّل ملف APK من صفحة [الإصدارات (Releases)](https://github.com/arixInc/alammna-keyp/releases/latest).
 2. ثبّت التطبيق على جهازك (اسمح بالتثبيت من مصادر غير معروفة إن طُلب منك).
 3. افتح تطبيق **alammna keyp** واتّبع الخطوتين الموضحتين داخل الشاشة الرئيسية:
    - **الخطوة 1:** اضغط على **فتح إعدادات لوحات المفاتيح** وفعّل خيار **alammna keyp**.
@@ -123,6 +129,7 @@ app/src/main/
 │   │   └── SettingsRepository.kt  # حفظ الإعدادات عبر DataStore
 │   ├── engine/
 │   │   ├── TashkeelEngine.kt      # محرك قراءة GSUB وتحويله إلى Unicode
+│   │   ├── TashkeelPhraseCorrector.kt # تصحيح تشكيل العبارات الشائعة
 │   │   ├── TashkeelTextUtils.kt   # معالجة النص والسياق والحركات
 │   │   └── SuggestionsEngine.kt   # محرك الاقتراحات وتعلّم الكلمات
 │   ├── ime/
@@ -132,7 +139,8 @@ app/src/main/
 │   │   ├── KeyboardView.kt              # واجهة لوحة المفاتيح الرئيسية
 │   │   ├── EmojiPicker.kt               # لوحة الإيموجي والزخرفة و Kaomoji
 │   │   ├── ClipboardHistory.kt          # سجل الحافظة (1000 عنصر)
-│   │   └── QuickToolsPanel.kt           # لوحة أدوات التحرير وتحريك المؤشر
+│   │   ├── QuickToolsPanel.kt           # لوحة أدوات التحرير وتحريك المؤشر
+│   │   └── KeyboardTtsHelper.kt         # ميزة تحويل النص إلى كلام (TTS)
 │   └── ui/
 │       ├── MainScreen.kt          # شاشات التطبيق والتخصيص وإدارة البيانات
 │       ├── MainViewModel.kt       # إدارة الحالة
@@ -159,7 +167,7 @@ app/src/main/
 ## 🧑‍💻 بناء المشروع محلياً
 
 ```bash
-git clone https://github.com/hamaddel/alammna-keyp.git
+git clone https://github.com/arixInc/alammna-keyp.git
 cd alammna-keyp
 ./gradlew assembleRelease
 ```
@@ -168,9 +176,9 @@ cd alammna-keyp
 
 ## 👨‍💻 المطور والشكر
 
-- **المطور:** **hamaddel** — مشروع **عالمنا (Alammna)**
-  - GitHub: [@hamaddel](https://github.com/hamaddel)
-  - المستودع: [hamaddel/alammna-keyp](https://github.com/hamaddel/alammna-keyp)
+- **المطور:** **arixInc** — مشروع **عالمنا (Alammna)**
+  - GitHub: [@arixInc](https://github.com/arixInc)
+  - المستودع: [arixInc/alammna-keyp](https://github.com/arixInc/alammna-keyp)
 - **محرك خط التشكيل:** شكر وتقدير لمشروع [Tashkeel Kitab (iEasyBooks)](https://tashkeel-kitab.ieasybooks.com/) لتوفير خط `TashkeelKitab.ttf`.
 
 ---
@@ -185,8 +193,8 @@ cd alammna-keyp
 
 ## English Summary
 
-**alammna keyp** is a 100% offline Android keyboard (Kotlin & Jetpack Compose) featuring real-time contextual Arabic diacritization (`Unicode` harakat via `TashkeelKitab.ttf` OpenType GSUB rules), smart AR/EN word suggestions & next-word predictions, an 8-tab Emoji/Islamic-symbols/Kaomoji picker, a 1000-item persistent clipboard history, quick text-editing tools, spacebar cursor control, custom iOS-style key sounds, and full visual customization in a minimalist **Black & Champagne Gold** theme.
+**alammna keyp** is a 100% offline Android keyboard (Kotlin & Jetpack Compose) featuring real-time contextual Arabic diacritization (`Unicode` harakat via `TashkeelKitab.ttf` OpenType GSUB rules) with common phrase correction (`TashkeelPhraseCorrector`), built-in Text-to-Speech (TTS), smart AR/EN word suggestions & next-word predictions, an 8-tab Emoji/Islamic-symbols/Kaomoji picker, a 1000-item persistent clipboard history, quick text-editing tools, spacebar cursor control, custom iOS-style key sounds, and full visual customization in a minimalist **Black & Champagne Gold** theme.
 
-- **Download Latest APK:** [Releases](https://github.com/hamaddel/alammna-keyp/releases/latest)
-- **Developer:** [hamaddel](https://github.com/hamaddel)
+- **Download Latest APK:** [Releases](https://github.com/arixInc/alammna-keyp/releases/latest)
+- **Developer:** [arixInc](https://github.com/arixInc)
 - **License:** [MIT](LICENSE)

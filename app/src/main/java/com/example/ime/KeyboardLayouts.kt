@@ -227,7 +227,7 @@ object KeyboardLayouts {
           subHint = "؛",
         ),
         KeySpec(
-          label = "alammna keyp",
+          label = "Tashkeel Key",
           action = KeyAction.Space,
           weight = 4.0f,
         ),

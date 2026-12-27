@@ -108,6 +108,12 @@ class TashkeelEngine(fontBytes: ByteArray) {
    */
   fun tashkeelSentence(text: String): String {
     if (text.isEmpty()) return ""
+    val shaped = shapeSentenceRaw(text)
+    return TashkeelPhraseCorrector.correctSentence(text, shaped)
+  }
+
+  private fun shapeSentenceRaw(text: String): String {
+    if (text.isEmpty()) return ""
     val n = text.length
     val joiningTypes = IntArray(n) { i -> arabicJoiningType(text[i]) }
     val masks = IntArray(n)
@@ -176,17 +182,20 @@ class TashkeelEngine(fontBytes: ByteArray) {
 
     val cleanContext = contextWords.trim()
     if (cleanContext.isEmpty()) {
-      return tashkeelSentence(plainWord)
+      val raw = shapeSentenceRaw(plainWord)
+      return TashkeelPhraseCorrector.correctWordWithContext("", plainWord, raw)
     }
 
     val combined = "$cleanContext $plainWord"
-    val shapedCombined = tashkeelSentence(combined)
+    val shapedCombined = shapeSentenceRaw(combined)
     val lastSpace = shapedCombined.lastIndexOf(' ')
-    return if (lastSpace >= 0 && lastSpace + 1 < shapedCombined.length) {
-      shapedCombined.substring(lastSpace + 1)
-    } else {
-      tashkeelSentence(plainWord)
-    }
+    val shapedWord =
+      if (lastSpace >= 0 && lastSpace + 1 < shapedCombined.length) {
+        shapedCombined.substring(lastSpace + 1)
+      } else {
+        shapeSentenceRaw(plainWord)
+      }
+    return TashkeelPhraseCorrector.correctWordWithContext(cleanContext, plainWord, shapedWord)
   }
 
   private fun applyLookupPass(lookupIndex: Int, buf: ArrayList<GlyphEntry>, requiredMask: Int) {

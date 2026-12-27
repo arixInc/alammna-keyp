@@ -63,6 +63,7 @@ class AlamnaInputMethodService :
   private var audioManager: AudioManager? = null
   private var clipboardManager: ClipboardManager? = null
   private lateinit var clipboardHistoryStore: ClipboardHistoryStore
+  private lateinit var ttsHelper: KeyboardTtsHelper
   private var soundPool: SoundPool? = null
   private var soundDefaultId: Int = 0
   private var soundDeleteId: Int = 0
@@ -82,8 +83,15 @@ class AlamnaInputMethodService :
     audioManager = getSystemService(AUDIO_SERVICE) as? AudioManager
     clipboardManager = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
     clipboardHistoryStore = ClipboardHistoryStore(applicationContext)
+    ttsHelper = KeyboardTtsHelper(applicationContext)
     controller.setClipboardHistory(clipboardHistoryStore.getItems())
     clipboardManager?.addPrimaryClipChangedListener(clipboardListener)
+
+    serviceScope.launch {
+      ttsHelper.isSpeaking.collect { speaking ->
+        controller.setTtsSpeaking(speaking)
+      }
+    }
     vibrator =
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         (getSystemService(VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
@@ -206,6 +214,23 @@ class AlamnaInputMethodService :
             val next = !uiState.settings.autoTashkeelEnabled
             serviceScope.launch { settingsRepository.setAutoTashkeelEnabled(next) }
           },
+          onToggleSpeak = {
+            if (ttsHelper.isSpeaking.value) {
+              ttsHelper.stop()
+            } else {
+              val ic = currentInputConnection
+              val selected = ic?.getSelectedText(0)?.toString()?.trim()
+              val textToRead =
+                if (!selected.isNullOrEmpty()) {
+                  selected
+                } else {
+                  ic?.getTextBeforeCursor(400, 0)?.toString()?.trim().orEmpty()
+                }
+              if (textToRead.isNotEmpty()) {
+                ttsHelper.speak(textToRead)
+              }
+            }
+          },
           onOpenSettings = {
             val intent =
               Intent(this@AlamnaInputMethodService, SettingsActivity::class.java).apply {
@@ -265,6 +290,7 @@ class AlamnaInputMethodService :
   override fun onDestroy() {
     controller.onFinishInput(currentInputConnection)
     clipboardManager?.removePrimaryClipChangedListener(clipboardListener)
+    ttsHelper.shutdown()
     soundPool?.release()
     soundPool = null
     synchronized(loadedSoundIds) { loadedSoundIds.clear() }
