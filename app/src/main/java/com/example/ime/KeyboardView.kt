@@ -156,6 +156,7 @@ fun KeyboardPreviewCard(settings: KeyboardSettings) {
     remember(settings) {
       ImeUiState(
         layoutMode = KeyboardLayoutMode.ARABIC,
+        language = KeyboardLanguage.ARABIC,
         settings = settings,
         suggestions = listOf("السلام", "عليكم", "ورحمة", "الله"),
       )
@@ -294,7 +295,7 @@ fun KeyboardView(
                 containerBg = palette.containerBg,
                 keyBg = palette.keyBg,
                 borderColor = palette.border,
-                isArabicReturn = uiState.lastLanguageWasArabic,
+                isArabicReturn = uiState.language == KeyboardLanguage.ARABIC,
                 onEmojiSelected = { emoji ->
                   onKeyFeedback(KeySoundType.DEFAULT)
                   onEmojiSelected(emoji)
@@ -395,14 +396,14 @@ fun KeyboardView(
             val rows =
               remember(
                 uiState.layoutMode,
-                uiState.isEnglishUpper,
-                uiState.lastLanguageWasArabic,
+                uiState.isLatinUpper,
+                uiState.language,
                 uiState.settings.showNumberRow,
               ) {
                 KeyboardLayouts.rowsFor(
                   mode = uiState.layoutMode,
-                  isEnglishUpper = uiState.isEnglishUpper,
-                  lastLanguageWasArabic = uiState.lastLanguageWasArabic,
+                  isLatinUpper = uiState.isLatinUpper,
+                  language = uiState.language,
                   showNumberRow = uiState.settings.showNumberRow,
                 )
               }
@@ -415,7 +416,8 @@ fun KeyboardView(
               uiState.settings.showNumberRow &&
                 (uiState.layoutMode == KeyboardLayoutMode.ARABIC ||
                   uiState.layoutMode == KeyboardLayoutMode.ARABIC_ALT ||
-                  uiState.layoutMode == KeyboardLayoutMode.ENGLISH)
+                  uiState.layoutMode == KeyboardLayoutMode.ENGLISH ||
+                  uiState.layoutMode == KeyboardLayoutMode.TURKISH)
             val englishMiddleRowIndex = if (hasNumberRow) 2 else 1
             val cursorStepPx = with(density) { 18.dp.toPx() }
 
@@ -441,12 +443,14 @@ fun KeyboardView(
                       isShiftActive =
                         (key.action == KeyAction.Shift) &&
                           ((uiState.layoutMode == KeyboardLayoutMode.ARABIC_ALT) ||
-                            (uiState.layoutMode == KeyboardLayoutMode.ENGLISH &&
-                              uiState.isEnglishUpper)),
+                            ((uiState.layoutMode == KeyboardLayoutMode.ENGLISH ||
+                              uiState.layoutMode == KeyboardLayoutMode.TURKISH) &&
+                              uiState.isLatinUpper)),
                       isCapsLocked =
                         key.action == KeyAction.Shift &&
-                          uiState.layoutMode == KeyboardLayoutMode.ENGLISH &&
-                          uiState.isEnglishCapsLock,
+                          (uiState.layoutMode == KeyboardLayoutMode.ENGLISH ||
+                            uiState.layoutMode == KeyboardLayoutMode.TURKISH) &&
+                          uiState.isLatinCapsLock,
                       enterLabel = uiState.enterLabel,
                       palette = palette,
                       cornerRadius = keyRadiusDp,
@@ -621,7 +625,8 @@ private fun KeyboardTopToolbar(
   val toggleCd = stringResource(R.string.keyboard_tashkeel_toggle_cd)
   val langCd = stringResource(R.string.keyboard_lang_cd)
   val settingsCd = stringResource(R.string.settings_title)
-  val isArabic = uiState.lastLanguageWasArabic && uiState.layoutMode != KeyboardLayoutMode.ENGLISH
+  val isArabic = uiState.language == KeyboardLanguage.ARABIC
+  val isTurkish = uiState.language == KeyboardLanguage.TURKISH
 
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
     Row(
@@ -772,8 +777,25 @@ private fun KeyboardTopToolbar(
               text = "En",
               style = MaterialTheme.typography.labelMedium,
               fontSize = 11.sp,
-              color = if (!isArabic) colorScheme.primary else colorScheme.onSurfaceVariant,
-              fontWeight = if (!isArabic) FontWeight.Bold else FontWeight.Normal,
+              color =
+                if (uiState.language == KeyboardLanguage.ENGLISH) colorScheme.primary
+                else colorScheme.onSurfaceVariant,
+              fontWeight =
+                if (uiState.language == KeyboardLanguage.ENGLISH) FontWeight.Bold
+                else FontWeight.Normal,
+            )
+            Icon(
+              imageVector = Icons.Filled.Language,
+              contentDescription = null,
+              tint = colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+              modifier = Modifier.size(12.dp),
+            )
+            Text(
+              text = "Tr",
+              style = MaterialTheme.typography.labelMedium,
+              fontSize = 11.sp,
+              color = if (isTurkish) colorScheme.primary else colorScheme.onSurfaceVariant,
+              fontWeight = if (isTurkish) FontWeight.Bold else FontWeight.Normal,
             )
           }
         }

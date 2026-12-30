@@ -42,28 +42,34 @@ class SuggestionsEngine private constructor(context: Context?) {
   fun suggest(
     currentPrefix: String,
     previousWord: String,
-    isArabic: Boolean,
+    language: com.example.ime.KeyboardLanguage,
     maxResults: Int = 4,
   ): List<String> {
     if (maxResults <= 0) return emptyList()
+    return when (language) {
+      com.example.ime.KeyboardLanguage.TURKISH ->
+        suggestTurkish(currentPrefix, previousWord, maxResults)
+      com.example.ime.KeyboardLanguage.ENGLISH ->
+        suggestEnglish(currentPrefix, previousWord, maxResults)
+      com.example.ime.KeyboardLanguage.ARABIC ->
+        suggestArabic(currentPrefix, previousWord, maxResults)
+    }
+  }
 
-    val cleanPrefix =
-      if (isArabic) TashkeelTextUtils.stripDiacritics(currentPrefix.trim())
-      else currentPrefix.trim().lowercase()
+  private fun suggestArabic(
+    currentPrefix: String,
+    previousWord: String,
+    maxResults: Int,
+  ): List<String> {
+    val isArabic = true
+    val cleanPrefix = TashkeelTextUtils.stripDiacritics(currentPrefix.trim())
 
     if (cleanPrefix.isEmpty()) {
-      val cleanPrev =
-        if (isArabic) TashkeelTextUtils.stripDiacritics(previousWord.trim())
-        else previousWord.trim().lowercase()
+      val cleanPrev = TashkeelTextUtils.stripDiacritics(previousWord.trim())
       val fromBigram =
-        if (isArabic) {
-          arabicBigrams[cleanPrev] ?: normalizedArabicBigrams[normalizeArabic(cleanPrev)]
-        } else {
-          englishBigrams[cleanPrev]
-        }
+        arabicBigrams[cleanPrev] ?: normalizedArabicBigrams[normalizeArabic(cleanPrev)]
       if (!fromBigram.isNullOrEmpty()) return fromBigram.take(maxResults)
-      return if (isArabic) arabicStarterSuggestions.take(maxResults)
-      else englishStarterSuggestions.take(maxResults)
+      return arabicStarterSuggestions.take(maxResults)
     }
 
     val results = LinkedHashSet<String>()
@@ -117,29 +123,94 @@ class SuggestionsEngine private constructor(context: Context?) {
           if (results.size >= maxResults) return results.toList()
         }
       }
-    } else {
-      // 1. User-learned English words matching prefix (highest priority)
-      if (userWordCounts.isNotEmpty()) {
-        userWordCounts.entries
-          .asSequence()
-          .filter { (word, _) ->
-            val lower = word.lowercase()
-            lower != cleanPrefix && lower.startsWith(cleanPrefix)
-          }
-          .sortedByDescending { it.value }
-          .map { it.key }
-          .take(maxResults)
-          .forEach { results.add(it) }
-      }
+    }
 
-      // 2. Built-in English dictionary prefix matches
-      if (results.size < maxResults) {
-        for (i in englishWords.indices) {
-          val lower = englishWordsLower[i]
-          if (lower != cleanPrefix && lower.startsWith(cleanPrefix)) {
-            results.add(englishWords[i])
-            if (results.size >= maxResults) break
-          }
+    return results.toList().take(maxResults)
+  }
+
+  private fun suggestEnglish(
+    currentPrefix: String,
+    previousWord: String,
+    maxResults: Int,
+  ): List<String> {
+    val cleanPrefix = currentPrefix.trim().lowercase()
+
+    if (cleanPrefix.isEmpty()) {
+      val cleanPrev = previousWord.trim().lowercase()
+      val fromBigram = englishBigrams[cleanPrev]
+      if (!fromBigram.isNullOrEmpty()) return fromBigram.take(maxResults)
+      return englishStarterSuggestions.take(maxResults)
+    }
+
+    val results = LinkedHashSet<String>()
+
+    // 1. User-learned English words matching prefix (highest priority)
+    if (userWordCounts.isNotEmpty()) {
+      userWordCounts.entries
+        .asSequence()
+        .filter { (word, _) ->
+          val lower = word.lowercase()
+          lower != cleanPrefix && lower.startsWith(cleanPrefix)
+        }
+        .sortedByDescending { it.value }
+        .map { it.key }
+        .take(maxResults)
+        .forEach { results.add(it) }
+    }
+
+    // 2. Built-in English dictionary prefix matches
+    if (results.size < maxResults) {
+      for (i in englishWords.indices) {
+        val lower = englishWordsLower[i]
+        if (lower != cleanPrefix && lower.startsWith(cleanPrefix)) {
+          results.add(englishWords[i])
+          if (results.size >= maxResults) break
+        }
+      }
+    }
+
+    return results.toList().take(maxResults)
+  }
+
+  private fun suggestTurkish(
+    currentPrefix: String,
+    previousWord: String,
+    maxResults: Int,
+  ): List<String> {
+    val cleanPrefix = currentPrefix.trim().lowercase()
+
+    if (cleanPrefix.isEmpty()) {
+      val cleanPrev = previousWord.trim().lowercase()
+      val fromBigram = turkishBigrams[cleanPrev]
+      if (!fromBigram.isNullOrEmpty()) return fromBigram.take(maxResults)
+      return turkishStarterSuggestions.take(maxResults)
+    }
+
+    val results = LinkedHashSet<String>()
+
+    // 1. User-learned words matching prefix (highest priority)
+    if (userWordCounts.isNotEmpty()) {
+      userWordCounts.entries
+        .asSequence()
+        .filter { (word, _) ->
+          val lower = word.lowercase()
+          lower != cleanPrefix && lower.startsWith(cleanPrefix)
+        }
+        .sortedByDescending { it.value }
+        .map { it.key }
+        .take(maxResults)
+        .forEach { results.add(it) }
+    }
+
+    // 2. Built-in Turkish dictionary prefix matches (accent-insensitive:
+    // "sagol" finds "sağol", "gonder" finds "gönder", "yapmay" finds "yapmayacağım")
+    if (results.size < maxResults) {
+      for (i in turkishWords.indices) {
+        val normalized = turkishWordsNormalized[i]
+        val original = turkishWords[i]
+        if (normalized != cleanPrefix && normalized.startsWith(cleanPrefix)) {
+          results.add(original)
+          if (results.size >= maxResults) break
         }
       }
     }
@@ -192,6 +263,7 @@ class SuggestionsEngine private constructor(context: Context?) {
 
     private val arabicStarterSuggestions = listOf("السلام", "مرحبا", "الله", "شكراً")
     private val englishStarterSuggestions = listOf("Hello", "Thanks", "The", "I")
+    private val turkishStarterSuggestions = listOf("Merhaba", "Teşekkürler", "Evet", "Nasıl")
 
     private val arabicBigrams: Map<String, List<String>> =
       mapOf(
@@ -513,5 +585,89 @@ class SuggestionsEngine private constructor(context: Context?) {
 
     private val englishWordsLower: Array<String> =
       Array(englishWords.size) { i -> englishWords[i].lowercase() }
+
+    // High-frequency Turkish words (greetings, pronouns, verbs, everyday nouns).
+    private val turkishWords: List<String> =
+      listOf(
+        // Greetings & polite phrases
+        "merhaba", "selam", "günaydın", "iyiakşamlar", "iyigeceler", "hoşgeldin",
+        "görüşürüz", "hoşça", "kal", "teşekkürler", "teşekkür", "sağol", "sağolun",
+        "lütfen", "özür", "dilerim", "rica", "ederim", "buyurun", "afedersiniz",
+        "başarılar", "doğum", "günün", "kutlu", "olsun", "hayırlı", "olsun",
+        // Pronouns, particles & questions
+        "ben", "sen", "o", "biz", "siz", "onlar", "bu", "şu", "şey",
+        "bir", "iki", "ve", "ama", "için", "gibi", "ile", "değil", "daha",
+        "çok", "az", "var", "yok", "evet", "hayır", "tamam", "tabii",
+        "nasıl", "neden", "nerede", "kim", "ne", "zaman", "şimdi", "bugün",
+        "yarın", "dün", "her", "zaman", "asla", "belki", "gerçekten", "de",
+        // Verbs
+        "olmak", "yapmak", "etmek", "gitmek", "gelmek", "almak", "vermek",
+        "görmek", "bilmek", "istemek", "sevmek", "söylemek", "bakmak",
+        "anlamak", "konuşmak", "yazmak", "okumak", "duymak", "beklemek",
+        "başlamak", "bitirmek", "bulmak", "düşünmek", "çalışmak", "yaşamak",
+        "güzel", "iyi", "kötü", "yeni", "eski", "büyük", "küçük", "uzun",
+        "kolay", "zor", "hızlı", "yavaş", "mutlu", "üzgün", "yorgun",
+        // Everyday nouns
+        "ev", "iş", "okul", "üniversite", "araba", "yol", "para", "su",
+        "yemek", "çay", "kahve", "ekmek", "kitap", "telefon", "bilgisayar",
+        "internet", "mesaj", "resim", "fotoğraf", "video", "müzik", "film",
+        "zaman", "saat", "gün", "hafta", "ay", "yıl", "sabah", "akşam",
+        "gece", "arkadaş", "aile", "anne", "baba", "kardeş", "abla", "abi",
+        "sevgi", "kalp", "hayat", "dünya", "ülke", "şehir", "Türkiye",
+        "İstanbul", "Ankara", "İzmir", "Türk", "Türkçe", "kelime", "dil",
+        // Common phrases (compound keys for bigrams)
+        "iyigünler", "iyiakşamlar", "herşey", "kolaygelsin", "geçmişolsun",
+        "allahın", "selamı", "en", "iyisi", "yanii", "yani", "hmm", "falan",
+      ).distinct()
+
+    private val turkishWordsNormalized: Array<String> =
+      Array(turkishWords.size) { i -> normalizeTurkish(turkishWords[i]) }
+
+    /** Accent-insensitive Turkish lookup: ğ→g, ü→u, ş→s, ı→i, ö→o, ç→c, İ→i. */
+    private fun normalizeTurkish(text: String): String {
+      val sb = StringBuilder(text.length)
+      for (ch in text) {
+        sb.append(
+          when (ch) {
+            'ğ' -> 'g'
+            'ü' -> 'u'
+            'ş' -> 's'
+            'ı' -> 'i'
+            'ö' -> 'o'
+            'ç' -> 'c'
+            'İ' -> 'i'
+            else -> ch
+          }
+        )
+      }
+      return sb.toString().lowercase()
+    }
+
+    private val turkishBigrams: Map<String, List<String>> =
+      mapOf(
+        "merhaba" to listOf("nasılsın", "dostum", "efendim"),
+        "nasılsın" to listOf("iyiyim", "sen", "nasılsın"),
+        "iyiyim" to listOf("sen", "teşekkürler", "sağol"),
+        "teşekkür" to listOf("ederim", "ler"),
+        "teşekkürler" to listOf("çok", "dostum", "efendim"),
+        "sağol" to listOf("dostum", "kardeşim", "çok"),
+        "günaydın" to listOf("efendim", "iyigünler"),
+        "iyi" to listOf("günler", "akşamlar", "geceler", "şanslar"),
+        "kolay" to listOf("gelsin"),
+        "geçmiş" to listOf("olsun"),
+        "başarılar" to listOf("dilerim"),
+        "hoşça" to listOf("kal", "kalin"),
+        "görüşürüz" to listOf("dostum", "yarın"),
+        "ben" to listOf("de", "bir", "iyiyim", "sana"),
+        "sen" to listOf("nasılsın", "de", "bunu", "biliyor"),
+        "biz" to listOf("gidelim", "yapalım", "gidiyoruz"),
+        "çok" to listOf("güzel", "teşekkürler", "iyi", "az"),
+        "ne" to listOf("yapıyorsun", "oldu", "kadar", "zaman"),
+        "nasıl" to listOf("yani", "böyle", "istersen"),
+        "neden" to listOf("yok", "böyle"),
+        "bu" to listOf("ne", "nedir", "arada"),
+        "tamam" to listOf("dostum", "hadi"),
+        "hadi" to listOf("bakalım", "gidelim", "buyur"),
+      )
   }
 }
