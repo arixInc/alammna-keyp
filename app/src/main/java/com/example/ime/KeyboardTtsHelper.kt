@@ -262,11 +262,12 @@ class KeyboardTtsHelper(context: Context) {
     }
 
     private fun applyBestLocale(engine: TextToSpeech, preferred: Locale) {
-        val candidates = if (preferred.language == ARABIC_LOCALE.language) {
-            listOf(ARABIC_LOCALE, Locale.getDefault(), Locale.US)
-        } else {
-            listOf(Locale.US, Locale.getDefault())
-        }
+        val candidates =
+            when (preferred.language) {
+                ARABIC_LOCALE.language -> listOf(ARABIC_LOCALE, Locale.getDefault(), Locale.US)
+                TURKISH_LOCALE.language -> listOf(TURKISH_LOCALE, Locale.getDefault(), Locale.US)
+                else -> listOf(Locale.US, Locale.getDefault())
+            }
 
         for (candidate in candidates) {
             val availability = try {
@@ -284,18 +285,21 @@ class KeyboardTtsHelper(context: Context) {
 
     private fun detectPreferredLocale(text: String): Locale {
         var arabicCount = 0
+        var turkishCount = 0
         var latinCount = 0
         for (ch in text) {
             when {
                 isArabicChar(ch) -> arabicCount++
+                ch in TURKISH_SPECIFIC_CHARS -> turkishCount++
                 (ch in 'A'..'Z') || (ch in 'a'..'z') -> latinCount++
             }
         }
-        return if (arabicCount > 0 && arabicCount >= latinCount) {
-            ARABIC_LOCALE
-        } else {
-            Locale.US
+        // Turkish-specific letters (ğ ü ş ı ö ç and Turkish dotted capital İ)
+        // are a decisive Turkish signal even when mixed with other Latin text.
+        if (arabicCount > 0 && arabicCount >= latinCount + turkishCount) {
+            return ARABIC_LOCALE
         }
+        return if (turkishCount > 0) TURKISH_LOCALE else Locale.US
     }
 
     private fun isArabicChar(ch: Char): Boolean =
@@ -335,6 +339,10 @@ class KeyboardTtsHelper(context: Context) {
 
     companion object {
         private val ARABIC_LOCALE: Locale = Locale.forLanguageTag("ar")
+        private val TURKISH_LOCALE: Locale = Locale.forLanguageTag("tr")
+
+        // Lowercase includes dotted i's uppercase counterpart İ and dotted/circleless I
+        private val TURKISH_SPECIFIC_CHARS = "ğüşöçİı".toCharArray()
         private const val UTTERANCE_PREFIX = "alamna_tts_"
         private const val MIN_SPEECH_RATE = 0.25f
         private const val MAX_SPEECH_RATE = 3.0f

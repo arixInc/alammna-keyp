@@ -15,9 +15,9 @@ import kotlinx.coroutines.flow.update
 
 data class ImeUiState(
   val layoutMode: KeyboardLayoutMode = KeyboardLayoutMode.ARABIC,
-  val isEnglishUpper: Boolean = false,
-  val isEnglishCapsLock: Boolean = false,
-  val lastLanguageWasArabic: Boolean = true,
+  val isLatinUpper: Boolean = false,
+  val isLatinCapsLock: Boolean = false,
+  val language: KeyboardLanguage = KeyboardLanguage.ARABIC,
   val settings: KeyboardSettings = KeyboardSettings(),
   val lastShapingLatencyMs: Float = 0f,
   val enterLabel: String = "↵",
@@ -27,6 +27,17 @@ data class ImeUiState(
   val clipboardHistory: List<ClipboardItem> = emptyList(),
   val isTtsSpeaking: Boolean = false,
 )
+
+/**
+ * The main keyboard layout a language maps back to when an overlay panel
+ * (emoji, clipboard, quick tools) closes, or when the language is switched to.
+ */
+internal fun KeyboardLanguage.homeMode(): KeyboardLayoutMode =
+  when (this) {
+    KeyboardLanguage.ARABIC -> KeyboardLayoutMode.ARABIC
+    KeyboardLanguage.ENGLISH -> KeyboardLayoutMode.ENGLISH
+    KeyboardLanguage.TURKISH -> KeyboardLayoutMode.TURKISH
+  }
 
 class ImeStateController {
 
@@ -93,10 +104,12 @@ class ImeStateController {
       }
     _uiState.update { state ->
       val autoCap =
-        state.settings.autoCapitalizeEnglish && state.layoutMode == KeyboardLayoutMode.ENGLISH
+        state.settings.autoCapitalizeEnglish &&
+          (state.layoutMode == KeyboardLayoutMode.ENGLISH ||
+            state.layoutMode == KeyboardLayoutMode.TURKISH)
       state.copy(
         enterLabel = enterLabel,
-        isEnglishUpper = if (autoCap) true else state.isEnglishUpper,
+        isLatinUpper = if (autoCap) true else state.isLatinUpper,
       )
     }
     refreshSuggestions()
@@ -147,10 +160,7 @@ class ImeStateController {
     commitActiveComposing(ic)
     _uiState.update { state ->
       if (state.layoutMode == KeyboardLayoutMode.EMOJI) {
-        val backMode =
-          if (state.lastLanguageWasArabic) KeyboardLayoutMode.ARABIC
-          else KeyboardLayoutMode.ENGLISH
-        state.copy(layoutMode = backMode)
+        state.copy(layoutMode = state.language.homeMode())
       } else {
         state.copy(layoutMode = KeyboardLayoutMode.EMOJI)
       }
@@ -159,10 +169,7 @@ class ImeStateController {
 
   fun onCloseEmojiPicker() {
     _uiState.update { state ->
-      val backMode =
-        if (state.lastLanguageWasArabic) KeyboardLayoutMode.ARABIC
-        else KeyboardLayoutMode.ENGLISH
-      state.copy(layoutMode = backMode)
+      state.copy(layoutMode = state.language.homeMode())
     }
   }
 
@@ -170,10 +177,7 @@ class ImeStateController {
     commitActiveComposing(ic)
     _uiState.update { state ->
       if (state.layoutMode == KeyboardLayoutMode.CLIPBOARD) {
-        val backMode =
-          if (state.lastLanguageWasArabic) KeyboardLayoutMode.ARABIC
-          else KeyboardLayoutMode.ENGLISH
-        state.copy(layoutMode = backMode)
+        state.copy(layoutMode = state.language.homeMode())
       } else {
         state.copy(layoutMode = KeyboardLayoutMode.CLIPBOARD)
       }
@@ -184,10 +188,7 @@ class ImeStateController {
     commitActiveComposing(ic)
     _uiState.update { state ->
       if (state.layoutMode == KeyboardLayoutMode.QUICK_TOOLS) {
-        val backMode =
-          if (state.lastLanguageWasArabic) KeyboardLayoutMode.ARABIC
-          else KeyboardLayoutMode.ENGLISH
-        state.copy(layoutMode = backMode)
+        state.copy(layoutMode = state.language.homeMode())
       } else {
         state.copy(layoutMode = KeyboardLayoutMode.QUICK_TOOLS)
       }
@@ -225,7 +226,8 @@ class ImeStateController {
   fun onSuggestionSelected(word: String, ic: InputConnection?) {
     if (ic == null || word.isEmpty()) return
     val state = _uiState.value
-    val isArabic = state.lastLanguageWasArabic && state.layoutMode != KeyboardLayoutMode.ENGLISH
+    val isArabic = state.language == KeyboardLanguage.ARABIC &&
+      state.layoutMode != KeyboardLayoutMode.ENGLISH
     val engine = tashkeelEngine
 
     ic.beginBatchEdit()
@@ -330,10 +332,11 @@ class ImeStateController {
       handleDelimiter(text, ic)
       if (
         settings.autoCapitalizeEnglish &&
-          state.layoutMode == KeyboardLayoutMode.ENGLISH &&
+          (state.layoutMode == KeyboardLayoutMode.ENGLISH ||
+            state.layoutMode == KeyboardLayoutMode.TURKISH) &&
           text in listOf(".", "!", "?")
       ) {
-        _uiState.update { it.copy(isEnglishUpper = true) }
+        _uiState.update { it.copy(isLatinUpper = true) }
       }
     } else {
       commitActiveComposing(ic)
@@ -351,8 +354,13 @@ class ImeStateController {
       }
     }
 
-    if (state.layoutMode == KeyboardLayoutMode.ENGLISH && state.isEnglishUpper && !state.isEnglishCapsLock) {
-      _uiState.update { it.copy(isEnglishUpper = false) }
+    if (
+      (state.layoutMode == KeyboardLayoutMode.ENGLISH ||
+        state.layoutMode == KeyboardLayoutMode.TURKISH) &&
+      state.isLatinUpper &&
+      !state.isLatinCapsLock
+    ) {
+      _uiState.update { it.copy(isLatinUpper = false) }
     } else if (state.layoutMode == KeyboardLayoutMode.ARABIC_ALT) {
       _uiState.update { it.copy(layoutMode = KeyboardLayoutMode.ARABIC) }
     }
@@ -374,8 +382,12 @@ class ImeStateController {
         ic.deleteSurroundingText(1, 0)
         ic.commitText(". ", 1)
         lastSpaceTapMs = 0L
-        if (settings.autoCapitalizeEnglish && _uiState.value.layoutMode == KeyboardLayoutMode.ENGLISH) {
-          _uiState.update { it.copy(isEnglishUpper = true) }
+        if (
+          settings.autoCapitalizeEnglish &&
+            (_uiState.value.layoutMode == KeyboardLayoutMode.ENGLISH ||
+              _uiState.value.layoutMode == KeyboardLayoutMode.TURKISH)
+        ) {
+          _uiState.update { it.copy(isLatinUpper = true) }
         }
         refreshSuggestions()
         return
@@ -511,19 +523,49 @@ class ImeStateController {
     if (rawComposingWord.isNotEmpty()) {
       ic.beginBatchEdit()
       try {
-        // If the word ends with a diacritic (haraka), delete ONLY that single haraka
-        // so the user can edit or remove diacritics without deleting the whole word.
+        // If the word ends with a diacritic (haraka):
+        // - manually vocalized: delete ONLY that single haraka so the user can
+        //   edit or remove diacritics without deleting the whole word;
+        // - auto-tashkeel inserted it: delete the letter AND its haraka together,
+        //   since the instant re-shape would otherwise re-add the haraka and the
+        //   backspace would never make progress.
         if (
           displayedComposingText.isNotEmpty() &&
             TashkeelTextUtils.isArabicDiacritic(displayedComposingText.last())
         ) {
-          displayedComposingText = displayedComposingText.dropLast(1)
-          manuallyVocalizedWord = true
-          ic.setComposingText(displayedComposingText, 1)
-          if (displayedComposingText.isEmpty()) {
+          if (manuallyVocalizedWord) {
+            displayedComposingText = displayedComposingText.dropLast(1)
+            ic.setComposingText(displayedComposingText, 1)
+            if (displayedComposingText.isEmpty()) {
+              ic.finishComposingText()
+              resetComposingBuffer()
+            }
+            refreshSuggestions()
+            return
+          }
+          displayedComposingText = displayedComposingText.dropLast(2)
+          rawComposingWord = rawComposingWord.dropLast(1)
+          if (rawComposingWord.isEmpty()) {
+            ic.setComposingText("", 1)
             ic.finishComposingText()
             resetComposingBuffer()
+            refreshSuggestions()
+            return
           }
+          val contextWords = readContextBeforeComposing(ic)
+          val shaped =
+            if (
+              settings.autoTashkeelEnabled &&
+                settings.tashkeelMode == TashkeelMode.INSTANT_PER_CHAR &&
+                engine != null
+            ) {
+              engine.tashkeelWordWithContext(contextWords, rawComposingWord)
+            } else {
+              rawComposingWord
+            }
+          displayedComposingText = shaped
+          ic.setComposingText(shaped, 1)
+          refreshSuggestions()
           return
         }
 
@@ -584,11 +626,13 @@ class ImeStateController {
       when (state.layoutMode) {
         KeyboardLayoutMode.ARABIC -> state.copy(layoutMode = KeyboardLayoutMode.ARABIC_ALT)
         KeyboardLayoutMode.ARABIC_ALT -> state.copy(layoutMode = KeyboardLayoutMode.ARABIC)
-        KeyboardLayoutMode.ENGLISH -> {
+        KeyboardLayoutMode.ENGLISH,
+        KeyboardLayoutMode.TURKISH,
+        -> {
           when {
-            !state.isEnglishUpper -> state.copy(isEnglishUpper = true, isEnglishCapsLock = false)
-            !state.isEnglishCapsLock -> state.copy(isEnglishUpper = true, isEnglishCapsLock = true)
-            else -> state.copy(isEnglishUpper = false, isEnglishCapsLock = false)
+            !state.isLatinUpper -> state.copy(isLatinUpper = true, isLatinCapsLock = false)
+            !state.isLatinCapsLock -> state.copy(isLatinUpper = true, isLatinCapsLock = true)
+            else -> state.copy(isLatinUpper = false, isLatinCapsLock = false)
           }
         }
         else -> state
@@ -601,28 +645,31 @@ class ImeStateController {
     resetComposingBuffer()
     lastCommittedWord = ""
     _uiState.update { state ->
-      val goToEnglish =
-        state.layoutMode == KeyboardLayoutMode.ARABIC ||
-          state.layoutMode == KeyboardLayoutMode.ARABIC_ALT ||
-          (state.layoutMode in
-            listOf(
-              KeyboardLayoutMode.SYMBOLS_1,
-              KeyboardLayoutMode.SYMBOLS_2,
-              KeyboardLayoutMode.EMOJI,
-              KeyboardLayoutMode.CLIPBOARD,
-              KeyboardLayoutMode.QUICK_TOOLS,
-            ) && state.lastLanguageWasArabic)
-      if (goToEnglish) {
-        state.copy(
-          layoutMode = KeyboardLayoutMode.ENGLISH,
-          lastLanguageWasArabic = false,
-        )
-      } else {
-        state.copy(
-          layoutMode = KeyboardLayoutMode.ARABIC,
-          lastLanguageWasArabic = true,
-        )
-      }
+      // ARABIC -> ENGLISH -> TURKISH -> ARABIC. Overlay panels (symbols,
+      // emoji, clipboard, tools) count as the language they were opened from.
+      val current =
+        when (state.layoutMode) {
+          KeyboardLayoutMode.TURKISH -> KeyboardLanguage.TURKISH
+          KeyboardLayoutMode.ENGLISH -> KeyboardLanguage.ENGLISH
+          else -> state.language
+        }
+      val next =
+        when (current) {
+          KeyboardLanguage.ARABIC -> KeyboardLanguage.ENGLISH
+          KeyboardLanguage.ENGLISH -> KeyboardLanguage.TURKISH
+          KeyboardLanguage.TURKISH -> KeyboardLanguage.ARABIC
+        }
+      state.copy(
+        language = next,
+        layoutMode = next.homeMode(),
+        // Entering a Latin mode counts as a new sentence start: honor
+        // auto-capitalize like onStartInput does.
+        isLatinUpper =
+          state.settings.autoCapitalizeEnglish &&
+            (next.homeMode() == KeyboardLayoutMode.ENGLISH ||
+              next.homeMode() == KeyboardLayoutMode.TURKISH),
+        isLatinCapsLock = false,
+      )
     }
     refreshSuggestions()
   }
@@ -636,9 +683,18 @@ class ImeStateController {
       return
     }
     val engine = suggestionsEngine ?: return
-    val isArabic = state.lastLanguageWasArabic && state.layoutMode != KeyboardLayoutMode.ENGLISH
-    val prefix = if (isArabic) rawComposingWord else englishComposingWord
-    val next = engine.suggest(prefix, lastCommittedWord, isArabic = isArabic, maxResults = 4)
+    val language = state.language
+    val isArabic = language == KeyboardLanguage.ARABIC
+    val prefix = when (language) {
+      KeyboardLanguage.ARABIC -> rawComposingWord
+      else -> englishComposingWord
+    }
+    val next = engine.suggest(
+      prefix,
+      lastCommittedWord,
+      language = language,
+      maxResults = 4,
+    )
     _uiState.update { it.copy(suggestions = next) }
   }
 

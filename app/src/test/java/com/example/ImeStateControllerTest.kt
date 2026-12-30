@@ -9,6 +9,7 @@ import com.example.data.TashkeelMode
 import com.example.engine.TashkeelEngine
 import com.example.ime.ImeStateController
 import com.example.ime.KeyAction
+import com.example.ime.KeyboardLanguage
 import com.example.ime.KeyboardLayoutMode
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -102,7 +103,61 @@ class ImeStateControllerTest {
     controller.onKeyAction(KeyAction.SwitchLanguage, ic)
     assertEquals(KeyboardLayoutMode.ENGLISH, controller.uiState.value.layoutMode)
     controller.onKeyAction(KeyAction.SwitchLanguage, ic)
+    assertEquals(KeyboardLayoutMode.TURKISH, controller.uiState.value.layoutMode)
+    controller.onKeyAction(KeyAction.SwitchLanguage, ic)
     assertEquals(KeyboardLayoutMode.ARABIC, controller.uiState.value.layoutMode)
+  }
+
+  @Test
+  fun languageSwitchCyclesArabicEnglishTurkish() {
+    val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+    val editText = EditText(context)
+    val ic = editText.onCreateInputConnection(EditorInfo())!!
+    val controller = ImeStateController().apply {
+      setEngine(engine)
+      onStartInput(EditorInfo())
+    }
+
+    assertEquals(KeyboardLanguage.ARABIC, controller.uiState.value.language)
+
+    controller.onKeyAction(KeyAction.SwitchLanguage, ic)
+    assertEquals(KeyboardLanguage.ENGLISH, controller.uiState.value.language)
+    assertEquals(KeyboardLayoutMode.ENGLISH, controller.uiState.value.layoutMode)
+
+    controller.onKeyAction(KeyAction.SwitchLanguage, ic)
+    assertEquals(KeyboardLanguage.TURKISH, controller.uiState.value.language)
+    assertEquals(KeyboardLayoutMode.TURKISH, controller.uiState.value.layoutMode)
+
+    controller.onKeyAction(KeyAction.SwitchLanguage, ic)
+    assertEquals(KeyboardLanguage.ARABIC, controller.uiState.value.language)
+    assertEquals(KeyboardLayoutMode.ARABIC, controller.uiState.value.layoutMode)
+  }
+
+  @Test
+  fun turkishLayoutTypesTurkishLettersAndAutoCapitalizes() {
+    val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+    val editText = EditText(context)
+    val ic = editText.onCreateInputConnection(EditorInfo())!!
+    val controller = ImeStateController().apply {
+      setEngine(engine)
+      updateSettings(KeyboardSettings(autoCapitalizeEnglish = true))
+      onStartInput(EditorInfo())
+    }
+    // Jump straight to Turkish layout like a user tapping the language pill.
+    controller.onKeyAction(KeyAction.SwitchLanguage, ic)
+    controller.onKeyAction(KeyAction.SwitchLanguage, ic)
+    assertEquals(KeyboardLayoutMode.TURKISH, controller.uiState.value.layoutMode)
+    assertTrue(controller.uiState.value.isLatinUpper)
+
+    // Simulate the real key flow: the layout emits an uppercase label for the
+    // first key while isLatinUpper is active, then lowercase labels afterwards.
+    controller.onKeyAction(KeyAction.Text("M", isArabicWordPart = false), ic)
+    for (ch in listOf("e", "r", "h", "a", "b", "a")) {
+      controller.onKeyAction(KeyAction.Text(ch, isArabicWordPart = false), ic)
+    }
+    assertEquals("Merhaba", editText.text.toString())
+    // After the first letter the shift auto-releases.
+    assertTrue(!controller.uiState.value.isLatinUpper)
   }
 
   companion object {

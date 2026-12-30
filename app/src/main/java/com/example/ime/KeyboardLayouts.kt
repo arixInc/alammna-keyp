@@ -1,14 +1,23 @@
 package com.example.ime
 
+import java.util.Locale
+
 enum class KeyboardLayoutMode {
   ARABIC,
   ARABIC_ALT,
   ENGLISH,
+  TURKISH,
   SYMBOLS_1,
   SYMBOLS_2,
   EMOJI,
   CLIPBOARD,
   QUICK_TOOLS,
+}
+
+enum class KeyboardLanguage {
+  ARABIC,
+  ENGLISH,
+  TURKISH,
 }
 
 sealed interface KeyAction {
@@ -78,8 +87,28 @@ object KeyboardLayouts {
     alternates: List<String> = emptyList(),
     subHint: String? = null,
   ): KeySpec {
-    val shown = if (upper) ch.uppercase() else ch.lowercase()
-    val alts = if (upper) alternates.map { it.uppercase() } else alternates
+    // Locale-stable casing: on Turkish-locale devices "i".uppercase() would
+    // otherwise become "İ" and corrupt the English layout.
+    val shown = if (upper) ch.uppercase(Locale.ENGLISH) else ch
+    val alts = if (upper) alternates.map { enUpper(it) } else alternates
+    return KeySpec(
+      label = shown,
+      action = KeyAction.Text(shown, isArabicWordPart = false),
+      alternates = alts,
+      subHint = subHint ?: alts.firstOrNull(),
+    )
+  }
+
+  private fun enUpper(ch: String): String = ch.uppercase(Locale.ENGLISH)
+
+  private fun trKey(
+    ch: String,
+    upper: Boolean,
+    alternates: List<String> = emptyList(),
+    subHint: String? = null,
+  ): KeySpec {
+    val shown = if (upper) enUpper(ch) else ch
+    val alts = if (upper) alternates.map { enUpper(it) } else alternates
     return KeySpec(
       label = shown,
       action = KeyAction.Text(shown, isArabicWordPart = false),
@@ -103,17 +132,18 @@ object KeyboardLayouts {
 
   fun rowsFor(
     mode: KeyboardLayoutMode,
-    isEnglishUpper: Boolean,
-    lastLanguageWasArabic: Boolean,
+    isLatinUpper: Boolean,
+    language: KeyboardLanguage,
     showNumberRow: Boolean = false,
   ): List<List<KeySpec>> {
     val baseRows =
       when (mode) {
         KeyboardLayoutMode.ARABIC -> arabicMainRows()
         KeyboardLayoutMode.ARABIC_ALT -> arabicAltRows()
-        KeyboardLayoutMode.ENGLISH -> englishRows(isEnglishUpper)
-        KeyboardLayoutMode.SYMBOLS_1 -> symbols1Rows(lastLanguageWasArabic)
-        KeyboardLayoutMode.SYMBOLS_2 -> symbols2Rows(lastLanguageWasArabic)
+        KeyboardLayoutMode.ENGLISH -> englishRows(isLatinUpper)
+        KeyboardLayoutMode.TURKISH -> turkishRows(isLatinUpper)
+        KeyboardLayoutMode.SYMBOLS_1 -> symbols1Rows(language)
+        KeyboardLayoutMode.SYMBOLS_2 -> symbols2Rows(language)
         KeyboardLayoutMode.EMOJI,
         KeyboardLayoutMode.CLIPBOARD,
         KeyboardLayoutMode.QUICK_TOOLS -> emptyList()
@@ -122,9 +152,10 @@ object KeyboardLayouts {
       showNumberRow &&
         (mode == KeyboardLayoutMode.ARABIC ||
           mode == KeyboardLayoutMode.ARABIC_ALT ||
-          mode == KeyboardLayoutMode.ENGLISH)
+          mode == KeyboardLayoutMode.ENGLISH ||
+          mode == KeyboardLayoutMode.TURKISH)
     return if (includeDigits) {
-      listOf(numberRow(isArabic = mode != KeyboardLayoutMode.ENGLISH)) + baseRows
+      listOf(numberRow(isArabic = mode == KeyboardLayoutMode.ARABIC || mode == KeyboardLayoutMode.ARABIC_ALT)) + baseRows
     } else {
       baseRows
     }
@@ -411,9 +442,18 @@ object KeyboardLayouts {
       ),
     )
 
-  private fun symbols1Rows(lastWasArabic: Boolean): List<List<KeySpec>> {
-    val backTarget = if (lastWasArabic) KeyboardLayoutMode.ARABIC else KeyboardLayoutMode.ENGLISH
-    val backLabel = if (lastWasArabic) "أ ب ج" else "ABC"
+  private fun symbols1Rows(language: KeyboardLanguage): List<List<KeySpec>> {
+    val backTarget =
+      when (language) {
+        KeyboardLanguage.ARABIC -> KeyboardLayoutMode.ARABIC
+        KeyboardLanguage.TURKISH -> KeyboardLayoutMode.TURKISH
+        else -> KeyboardLayoutMode.ENGLISH
+      }
+    val backLabel = when (language) {
+      KeyboardLanguage.ARABIC -> "أ ب ج"
+      KeyboardLanguage.TURKISH -> "ABC (TR)"
+      else -> "ABC"
+    }
     return listOf(
       listOf(
         symKey("1", listOf("١")),
@@ -452,7 +492,7 @@ object KeyboardLayouts {
         symKey(":"),
         symKey(";"),
         symKey("!"),
-        symKey(if (lastWasArabic) "؟" else "?"),
+        symKey(if (language == KeyboardLanguage.ARABIC) "؟" else "?"),
         KeySpec(
           label = "⌫",
           action = KeyAction.Backspace,
@@ -468,14 +508,14 @@ object KeyboardLayouts {
           isModifier = true,
         ),
         KeySpec(
-          label = if (lastWasArabic) "EN" else "ع",
+          label = if (language == KeyboardLanguage.ARABIC) "EN" else "ع",
           action = KeyAction.SwitchLanguage,
           weight = 1.1f,
           isModifier = true,
         ),
-        symKey(if (lastWasArabic) "،" else ",", weight = 0.9f),
+        symKey(if (language == KeyboardLanguage.ARABIC) "،" else ",", weight = 0.9f),
         KeySpec(
-          label = if (lastWasArabic) "مسافة" else "space",
+          label = if (language == KeyboardLanguage.ARABIC) "مسافة" else "space",
           action = KeyAction.Space,
           weight = 4.1f,
         ),
@@ -490,9 +530,18 @@ object KeyboardLayouts {
     )
   }
 
-  private fun symbols2Rows(lastWasArabic: Boolean): List<List<KeySpec>> {
-    val backTarget = if (lastWasArabic) KeyboardLayoutMode.ARABIC else KeyboardLayoutMode.ENGLISH
-    val backLabel = if (lastWasArabic) "أ ب ج" else "ABC"
+  private fun symbols2Rows(language: KeyboardLanguage): List<List<KeySpec>> {
+    val backTarget =
+      when (language) {
+        KeyboardLanguage.ARABIC -> KeyboardLayoutMode.ARABIC
+        KeyboardLanguage.TURKISH -> KeyboardLayoutMode.TURKISH
+        else -> KeyboardLayoutMode.ENGLISH
+      }
+    val backLabel = when (language) {
+      KeyboardLanguage.ARABIC -> "أ ب ج"
+      KeyboardLanguage.TURKISH -> "ABC (TR)"
+      else -> "ABC"
+    }
     return listOf(
       listOf(
         symKey("~"),
@@ -547,14 +596,18 @@ object KeyboardLayouts {
           isModifier = true,
         ),
         KeySpec(
-          label = if (lastWasArabic) "EN" else "ع",
+          label = when (language) {
+            KeyboardLanguage.ARABIC -> "EN"
+            KeyboardLanguage.TURKISH -> "ع"
+            else -> "ع"
+          },
           action = KeyAction.SwitchLanguage,
           weight = 1.1f,
           isModifier = true,
         ),
         symKey("<", weight = 0.9f),
         KeySpec(
-          label = if (lastWasArabic) "مسافة" else "space",
+          label = if (language == KeyboardLanguage.ARABIC) "مسافة" else "space",
           action = KeyAction.Space,
           weight = 4.1f,
         ),
@@ -568,4 +621,80 @@ object KeyboardLayouts {
       ),
     )
   }
+
+  /** Turkish-Q keyboard (standard Turkish Android layout). */
+  private fun turkishRows(upper: Boolean): List<List<KeySpec>> =
+    listOf(
+      listOf(
+        trKey("q", upper, listOf("1"), "1"),
+        trKey("w", upper, listOf("2"), "2"),
+        trKey("e", upper, listOf("3", "€"), "3"),
+        trKey("r", upper, listOf("4"), "4"),
+        trKey("t", upper, listOf("5", "₺"), "5"),
+        trKey("y", upper, listOf("6"), "6"),
+        trKey("u", upper, listOf("7", "ü", "û"), "7"),
+        trKey("ı", upper, listOf("8", "i", "î"), "8"),
+        trKey("o", upper, listOf("9", "ö", "ô"), "9"),
+        trKey("p", upper, listOf("0"), "0"),
+      ),
+      listOf(
+        trKey("a", upper, listOf("@", "â", "ä")),
+        trKey("s", upper, listOf("#", "ş")),
+        trKey("d", upper, listOf("$")),
+        trKey("f", upper, listOf("&")),
+        trKey("g", upper, listOf("-", "ğ")),
+        trKey("h", upper, listOf("+")),
+        trKey("j", upper, listOf("(")),
+        trKey("k", upper, listOf(")")),
+        trKey("l", upper, listOf("/")),
+      ),
+      listOf(
+        KeySpec(
+          label = if (upper) "⬆" else "⇧",
+          action = KeyAction.Shift,
+          weight = 1.4f,
+          isModifier = true,
+        ),
+        trKey("z", upper, listOf("*")),
+        trKey("x", upper, listOf("\"")),
+        trKey("c", upper, listOf("'", "ç")),
+        trKey("v", upper, listOf(":")),
+        trKey("b", upper, listOf(";")),
+        trKey("n", upper, listOf("!")),
+        trKey("m", upper, listOf("?")),
+        KeySpec(
+          label = "⌫",
+          action = KeyAction.Backspace,
+          weight = 1.4f,
+          isModifier = true,
+        ),
+      ),
+      listOf(
+        KeySpec(
+          label = "?123",
+          action = KeyAction.SwitchLayout(KeyboardLayoutMode.SYMBOLS_1),
+          weight = 1.25f,
+          isModifier = true,
+        ),
+        KeySpec(
+          label = "ع",
+          action = KeyAction.SwitchLanguage,
+          weight = 1.15f,
+          isModifier = true,
+        ),
+        symKey(",", weight = 0.9f),
+        KeySpec(
+          label = "boşluk",
+          action = KeyAction.Space,
+          weight = 4.2f,
+        ),
+        symKey(".", alternates = listOf("!", "?", ":", "-", "_"), weight = 0.9f),
+        KeySpec(
+          label = "↵",
+          action = KeyAction.Enter,
+          weight = 1.6f,
+          isAccentAction = true,
+        ),
+      ),
+    )
 }
